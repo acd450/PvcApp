@@ -29,4 +29,35 @@ public class FileBrowserTests
         var childNodes = FileBrowserService.GetDirectoryChildrenNodes(childRequest);
         Assert.NotNull(childNodes);
     }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    public void VideoSearchIncludesRootAndStopsAtConfiguredDepth(int depth)
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var expectedPaths = new List<string>();
+            var current = root;
+            var extensionByLevel = new[] { ".mp4", ".MKV", ".avi", ".mkv", ".mp4" };
+            for (var level = 0; level < extensionByLevel.Length; level++)
+            {
+                var path = Path.Combine(current.FullName, $"video{extensionByLevel[level]}");
+                File.WriteAllBytes(path, []);
+                File.WriteAllText(Path.Combine(current.FullName, "notes.txt"), "not a video");
+                if (level <= depth)
+                    expectedPaths.Add(path);
+                current = current.CreateSubdirectory("subfolder");
+            }
+
+            var videos = FolderStatsService.FindVideoFiles(root, depth);
+
+            Assert.That(videos.Select(file => file.FullName), Is.EquivalentTo(expectedPaths));
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
 }

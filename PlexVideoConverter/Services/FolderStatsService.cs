@@ -1,4 +1,3 @@
-﻿using System.Globalization;
 using System.Text.Json;
 using FFMpegCore;
 using NLog;
@@ -16,20 +15,25 @@ public class FolderStatsService
 
     public string WorkingDirectory { get; set; } = "";
 
+    private static readonly HashSet<string> VideoExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".mp4", ".mkv", ".avi"
+    };
+
     /// <summary>
-    /// Gets statistics for all the supported video files contained within the working directory. This is not recursive.
+    /// Gets statistics for supported videos in the working directory and its configured subfolder depth.
     /// </summary>
     /// <returns></returns>
     /// <exception cref="NullReferenceException"></exception>
     public FolderStats GetWorkingDirectoryStats()
     {
-        if (String.IsNullOrWhiteSpace(WorkingDirectory))
+        var workingDirectory = WorkingDirectory;
+        if (string.IsNullOrWhiteSpace(workingDirectory))
             throw new NullReferenceException("WorkingDirectory cannot be null or empty.");
         
-        DirectoryInfo directory = new(WorkingDirectory);
-        FileInfo[] files = directory.GetFiles("*.*", SearchOption.TopDirectoryOnly)
-            .Where(f => f.Extension is ".mp4" or ".mkv" or ".avi")
-            .ToArray();
+        var depth = SettingsService.Instance.FfmpegSettings?.videoSearchDepth
+            ?? FfmpegSettings.DefaultVideoSearchDepth;
+        var files = FindVideoFiles(new DirectoryInfo(workingDirectory), depth);
         
         var statsList = new List<FileStats>();
 
@@ -56,12 +60,45 @@ public class FolderStatsService
         
         var stats = new FolderStats
         {
-            FullPath = WorkingDirectory,
+            FullPath = workingDirectory,
             SizeGB = Math.Round(totalSize, 3).ToString(),
             H264FileNames = statsList.Where(s => s.IsH264File).ToList(),
             PossibleSavings = Math.Round(totalSavings, 3).ToString(),
         };
         
         return stats;
+    }
+
+    internal static List<FileInfo> FindVideoFiles(DirectoryInfo root, int depth)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(depth, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(depth, FfmpegSettings.MaxVideoSearchDepth);
+
+        var files = new List<FileInfo>();
+        ScanDirectory(root, depth);
+        return files;
+
+        void ScanDirectory(DirectoryInfo directory, int remainingDepth)
+        {
+            files.AddRange(directory.EnumerateFiles().Where(file => VideoExtensions.Contains(file.Extension)));
+            if (remainingDepth == 0)
+                return;
+
+            foreach (var child in directory.EnumerateDirectories("*", new EnumerationOptions
+                     {
+                         AttributesToSkip = FileAttributes.ReparsePoint,
+                         IgnoreInaccessible = false
+                     }))
+            {
+                try
+                {
+                    ScanDirectory(child, remainingDepth - 1);
+                }
+                catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+                {
+                    logger.Warn(ex, $"Skipping inaccessible video search folder: {child.FullName}");
+                }
+            }
+        }
     }
 }
