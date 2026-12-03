@@ -669,6 +669,7 @@ export class FfmpegSettings implements IFfmpegSettings {
     videoQuality?: number;
     reportPercentProgressFrontend?: number;
     reportPercentProgressLogging?: number;
+    videoSearchDepth?: number;
     ffmpegSettingsLocation?: string | undefined;
 
     constructor(data?: IFfmpegSettings) {
@@ -685,6 +686,7 @@ export class FfmpegSettings implements IFfmpegSettings {
             this.videoQuality = _data["videoQuality"];
             this.reportPercentProgressFrontend = _data["reportPercentProgressFrontend"];
             this.reportPercentProgressLogging = _data["reportPercentProgressLogging"];
+            this.videoSearchDepth = _data["videoSearchDepth"];
             this.ffmpegSettingsLocation = _data["ffmpegSettingsLocation"];
         }
     }
@@ -701,6 +703,7 @@ export class FfmpegSettings implements IFfmpegSettings {
         data["videoQuality"] = this.videoQuality;
         data["reportPercentProgressFrontend"] = this.reportPercentProgressFrontend;
         data["reportPercentProgressLogging"] = this.reportPercentProgressLogging;
+        data["videoSearchDepth"] = this.videoSearchDepth;
         data["ffmpegSettingsLocation"] = this.ffmpegSettingsLocation;
         return data;
     }
@@ -710,6 +713,7 @@ export interface IFfmpegSettings {
     videoQuality?: number;
     reportPercentProgressFrontend?: number;
     reportPercentProgressLogging?: number;
+    videoSearchDepth?: number;
     ffmpegSettingsLocation?: string | undefined;
 }
 

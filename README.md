@@ -17,8 +17,9 @@ watched directory.
 
 1. Run the app and open the Angular UI (served by the .NET app).
 2. Use the file browser to navigate to a folder containing video files.
-3. The folder stats view analyzes the videos in that folder (via ffprobe) and estimates space savings for any
-   H.264 files found.
+3. The folder stats view analyzes videos (via ffprobe) in the selected folder and its immediate subfolders
+   by default. Use the **Video search depth** slider in **Settings** to select 1 to 3 subfolder levels, save
+   the setting, then reopen the folder to run a new scan. The view estimates space savings for any H.264 files found.
 4. Select files and queue them for conversion. Progress and queue status stream to the browser live via the
    `pvcConversionHub` SignalR hub.
 5. Converted files are written to the configured export folder, and the original is moved to the configured
@@ -37,6 +38,7 @@ watched directory.
   "videoQuality": 22,
   "reportPercentProgressFrontend": 1,
   "reportPercentProgressLogging": 20,
+  "videoSearchDepth": 1,
   "ffmpegSettingsLocation": ""
 }
 ```
@@ -44,6 +46,8 @@ watched directory.
 - `videoQuality`: the CRF value passed to ffmpeg's H.265 encoder.
 - `reportPercentProgressFrontend`: minimum percent change before a progress update is pushed to the browser.
 - `reportPercentProgressLogging`: minimum percent change before progress is written to the log.
+- `videoSearchDepth`: startup default for the number of subfolder levels to scan (1–3). Changes made in the UI
+  apply until the server restarts, like the other FFmpeg settings.
 - `ffmpegSettingsLocation`: folder containing `fileListenerSettings.json` (used for the legacy import/export/
   post-import folder definitions). Leave empty to use the app's own folder if `fileListenerSettings.json` is
   found there, otherwise a per-user app data folder is used (see Windows/macOS setup below).

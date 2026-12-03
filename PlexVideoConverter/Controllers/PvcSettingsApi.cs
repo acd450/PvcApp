@@ -30,6 +30,7 @@ public class PvcSettingsApi: ControllerBase
                 videoQuality = fs.videoQuality,
                 reportPercentProgressFrontend = fs.reportPercentProgressFrontend,
                 reportPercentProgressLogging = fs.reportPercentProgressLogging,
+                videoSearchDepth = fs.videoSearchDepth,
                 ffmpegSettingsLocation = settings.SettingsLocation
             });
         }
